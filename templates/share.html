@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Download files{% endblock %}
+{% block content %}
+<section class="panel">
+  <h1>Download files</h1>
+  <p class="muted">Expires {{ transfer.expires_at }}.</p>
+
+  {% if not unlocked %}
+    {% if error %}
+      <p class="error">{{ error }}</p>
+    {% endif %}
+    <form method="post" action="/s/{{ share_token }}/unlock" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>
+        Password
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <button type="submit">Unlock</button>
+    </form>
+  {% else %}
+    {% set files = share_file_views(transfer, share_token) %}
+    {% set tree = share_tree_entries(transfer) %}
+    <form id="selected-zip-form" class="share-actions" method="post" action="/s/{{ share_token }}/download.zip">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <span id="selected-zip-fields"></span>
+      <button id="download-selected" type="submit" disabled>Download selected ZIP</button>
+      <a class="button secondary" href="/s/{{ share_token }}/download.zip">Download all ZIP</a>
+      <button id="select-all-files" class="secondary" type="button">Select all</button>
+      <button id="clear-selected-files" class="secondary" type="button">Clear</button>
+      <span id="selection-summary" class="muted">No files selected</span>
+    </form>
+    <div class="tabbar" role="tablist" aria-label="Shared files">
+      <button class="tab-button active" type="button" data-target="share-gallery-view">Gallery</button>
+      <button class="tab-button" type="button" data-target="share-tree-view">Tree</button>
+    </div>
+
+    <div id="share-gallery-view" class="preview-grid">
+      {% for file in files %}
+        <article
+          class="preview-card share-file-card"
+          data-file-id="{{ file.file_id }}"
+          data-file-name="{{ file.name }}"
+          data-file-path="{{ file.path }}"
+          data-file-size="{{ file.size }}"
+          data-size-label="{{ file.size_label }}"
+          data-preview-kind="{{ file.preview_kind }}"
+          data-preview-url="{{ file.preview_url }}"
+          data-download-url="{{ file.download_url }}"
+        >
+          <label class="file-select" title="Select file">
+            <input class="file-select-input" type="checkbox" data-file-id="{{ file.file_id }}" data-file-size="{{ file.size }}">
+            <span>Select</span>
+          </label>
+          <div class="preview-media{% if file.preview_kind == 'image' or file.preview_kind == 'video' %} preview-open{% endif %}" role="button" tabindex="0">
+            {% if file.preview_kind == "image" %}
+              <img src="{{ file.preview_url }}" alt="{{ file.name }}">
+            {% elif file.preview_kind == "video" %}
+              <video src="{{ file.preview_url }}" muted playsinline preload="metadata"></video>
+            {% elif file.preview_kind == "audio" %}
+              <div class="file-icon">AUD</div>
+              <audio src="{{ file.preview_url }}" controls preload="metadata"></audio>
+            {% elif file.preview_kind == "pdf" %}
+              <iframe src="{{ file.preview_url }}" title="{{ file.name }}"></iframe>
+            {% else %}
+              <div class="file-icon">VLC</div>
+            {% endif %}
+          </div>
+          <div class="preview-meta">
+            <strong>{{ file.name }}</strong>
+            <span>{{ file.path }}</span>
+            <span>{{ file.size_label }}</span>
+            {% if file.preview_kind == "blocked" %}
+              <span class="muted">Preview unavailable. Download / open with VLC.</span>
+            {% endif %}
+            <a class="button secondary" href="{{ file.download_url }}">Download</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div id="share-tree-view" class="file-tree hidden">
+      {% for entry in tree %}
+        {% if entry.type == "dir" %}
+          <div class="tree-row tree-dir depth-{{ entry.depth }}">
+            <span>DIR</span>
+            <strong>{{ entry.name }}</strong>
+          </div>
+        {% else %}
+          <div class="tree-row tree-file depth-{{ entry.depth }}">
+            <label class="tree-select" title="Select file">
+              <input class="file-select-input" type="checkbox" data-file-id="{{ entry.file_id }}" data-file-size="{{ entry.size }}">
+            </label>
+            <span>FILE</span>
+            <a href="/s/{{ share_token }}/download/{{ entry.file_id }}"><strong>{{ entry.name }}</strong></a>
+            <em>{{ entry.size_label }}</em>
+          </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% if unlocked %}
+  <div id="media-lightbox" class="media-lightbox hidden" aria-hidden="true">
+    <div class="lightbox-backdrop" data-lightbox-close></div>
+    <div class="lightbox-panel" role="dialog" aria-modal="true" aria-label="Media preview">
+      <button class="lightbox-close" type="button" data-lightbox-close aria-label="Close preview">Close</button>
+      <button class="lightbox-nav lightbox-prev" type="button" data-lightbox-prev aria-label="Previous file">Prev</button>
+      <div class="lightbox-stage" id="lightbox-stage"></div>
+      <button class="lightbox-nav lightbox-next" type="button" data-lightbox-next aria-label="Next file">Next</button>
+      <div class="lightbox-meta">
+        <strong id="lightbox-name"></strong>
+        <span id="lightbox-path"></span>
+        <span id="lightbox-size"></span>
+        <a id="lightbox-download" class="button secondary" href="#">Download</a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+<script src="/static/share.js?v=20260510-5"></script>
+{% endblock %}

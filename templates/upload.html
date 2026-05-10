@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Upload files{% endblock %}
+{% block content %}
+<section class="panel">
+  {% if home_notice %}
+    <p class="notice">{{ home_notice }}</p>
+  {% endif %}
+  <div class="section-head">
+    <div>
+      <h1>Send files</h1>
+      <p class="muted">Temporary link, optional password, max {{ settings.max_upload_bytes | filesize }}.</p>
+    </div>
+    <span id="expiry-badge" class="badge">Files will expire in {{ settings.default_expiry_days }} day{% if settings.default_expiry_days != 1 %}s{% endif %}</span>
+  </div>
+
+  <div
+    id="upload-app"
+    data-csrf="{{ csrf_token }}"
+    data-invite="{{ invite_token }}"
+    data-default-expiry="{{ settings.default_expiry_days }}"
+    data-max-expiry="{{ settings.max_expiry_days }}"
+  >
+    <form id="upload-form" class="stack">
+      <label id="drop-zone" class="drop-zone">
+        <input id="file-input" name="files" type="file" multiple>
+        <span class="drop-title">Drop files here</span>
+        <span class="drop-subtitle">or click to choose files. Drag folders here too.</span>
+        <span id="file-summary" class="file-summary">No files selected</span>
+      </label>
+      <input id="folder-input" class="hidden" type="file" multiple webkitdirectory directory>
+      <div class="grid two">
+        <label>
+          Expiry days
+          <input id="expiry-days" type="number" min="1" max="{{ settings.max_expiry_days }}" value="{{ settings.default_expiry_days }}">
+        </label>
+        <label>
+          Password lock
+          <input id="share-password" type="password" maxlength="128" placeholder="Optional">
+        </label>
+      </div>
+      <div class="upload-submit-row">
+        <button id="upload-button" type="submit">Upload</button>
+      </div>
+      <section id="selected-files-panel" class="preview-panel hidden">
+        <div class="tabbar" role="tablist" aria-label="Selected files">
+          <button class="tab-button active" type="button" data-tab="gallery">Gallery</button>
+          <button class="tab-button" type="button" data-tab="tree">Tree</button>
+        </div>
+        <div id="gallery-view" class="preview-grid"></div>
+        <div id="tree-view" class="file-tree hidden"></div>
+      </section>
+    </form>
+
+    <div id="progress-panel" class="progress-panel hidden">
+      <div class="progress-line">
+        <span id="progress-label">Ready</span>
+        <span id="progress-percent">0%</span>
+      </div>
+      <div class="progress-meta">
+        <span id="upload-speed">Speed: 0 B/s</span>
+        <button id="cancel-upload" class="secondary danger-text hidden" type="button">Cancel upload</button>
+      </div>
+      <div class="progress">
+        <div id="progress-bar"></div>
+      </div>
+    </div>
+
+    <div id="result-panel" class="result hidden">
+      <label>
+        Share link
+        <input id="share-link" readonly>
+      </label>
+      <button id="copy-link" type="button">Copy link</button>
+      <button id="upload-another" class="secondary" type="button">Upload another</button>
+    </div>
+  </div>
+</section>
+<script src="/static/app.js?v=20260510-3"></script>
+{% endblock %}

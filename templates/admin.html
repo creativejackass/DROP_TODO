@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Admin{% endblock %}
+{% block content %}
+<section class="admin-surface">
+  <div class="section-head">
+    <div>
+      <h1>Control panel</h1>
+      <p class="muted">Files, expiry, downloads, deletion, invite links.</p>
+    </div>
+    <a class="button secondary" href="/">Upload</a>
+  </div>
+
+  {% if new_invite_url %}
+    <div class="notice">
+      <strong>New invite link</strong>
+      <input readonly value="{{ new_invite_url }}">
+    </div>
+  {% endif %}
+
+  {% if admin_notice %}
+    <div class="notice">{{ admin_notice }}</div>
+  {% endif %}
+
+  <div class="admin-grid">
+    <section class="settings-card primary-card">
+      <div class="card-head">
+        <div>
+          <h2>Live server</h2>
+          <p class="muted">Domain, proxy, public access.</p>
+        </div>
+        <span class="status ready">active</span>
+      </div>
+      <form method="post" action="/admin/settings/site" class="stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>
+          Public domain URL
+          <input name="public_url" value="{{ public_base_url }}" placeholder="https://files.example.com" required>
+        </label>
+        <label class="toggle-row">
+          <input type="checkbox" name="public_uploads" {% if public_uploads_enabled %}checked{% endif %}>
+          <span class="toggle-ui"></span>
+          <span>
+            <strong>Public uploads</strong>
+            <small>{% if public_uploads_enabled %}Anyone can upload from public domain.{% else %}Invite or admin login required.{% endif %}</small>
+          </span>
+        </label>
+        <button type="submit">Save live settings</button>
+      </form>
+    </section>
+
+    <section class="settings-card">
+      <div class="card-head">
+        <div>
+          <h2>Proxy target</h2>
+          <p class="muted">Forward domain traffic here.</p>
+        </div>
+      </div>
+      <div class="copy-box">
+        <code>http://127.0.0.1:9080</code>
+      </div>
+      <div class="mini-grid">
+        <div>
+          <span>Port</span>
+          <strong>9080</strong>
+        </div>
+        <div>
+          <span>Max body</span>
+          <strong>30 GB+</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-card wide-card">
+      <div class="card-head">
+        <div>
+          <h2>Production env</h2>
+          <p class="muted">Use these in <code>.env</code>, then restart.</p>
+        </div>
+      </div>
+      <pre class="env-block">PORT=9080
+HOST=0.0.0.0
+BASE_URL={{ public_base_url }}
+COOKIE_SECURE=true
+TRUSTED_HOSTS={{ public_host }},localhost,127.0.0.1</pre>
+    </section>
+
+    <section class="settings-card">
+      <div class="card-head">
+        <div>
+          <h2>Run command</h2>
+          <p class="muted">Local machine process.</p>
+        </div>
+      </div>
+      <div class="copy-box">
+        <code>python app.py --host 0.0.0.0 --port 9080</code>
+      </div>
+    </section>
+  </div>
+
+  <details class="settings-card advanced-settings">
+    <summary>Advanced access</summary>
+    <div class="advanced-body">
+      <div>
+        <strong>Generated links</strong>
+        <code>{{ public_base_url }}/s/...</code>
+      </div>
+      <div>
+        <strong>Invite links</strong>
+        <code>{{ public_base_url }}/?invite=...</code>
+      </div>
+      <div>
+        <strong>Cookie secure</strong>
+        <code>{{ "true" if settings.cookie_secure else "false" }}</code>
+      </div>
+      <div>
+        <strong>Trusted hosts</strong>
+        <code>{{ settings.trusted_hosts | join(", ") }}</code>
+      </div>
+    </div>
+  </details>
+
+  <h2>Create invite</h2>
+  <form method="post" action="/admin/invites" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input name="label" placeholder="Label">
+    <input name="expires_days" type="number" min="1" max="{{ settings.max_expiry_days }}" value="{{ settings.max_expiry_days }}">
+    <input name="max_uses" type="number" min="1" placeholder="Uses">
+    <button type="submit">Create</button>
+  </form>
+
+  <h2>Transfers</h2>
+  <form id="bulk-delete-form" method="post" action="/admin/transfers/delete"></form>
+  <div class="bulk-actions">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" form="bulk-delete-form">
+    <button id="bulk-delete-button" class="danger" type="submit" form="bulk-delete-form" disabled>Delete selected</button>
+    <span id="bulk-delete-count" class="muted">No transfers selected</span>
+    <form method="post" action="/admin/transfers/clear-history" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="secondary danger-text" type="submit">Clear transfer history</button>
+    </form>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th><input id="select-all-transfers" class="row-check" type="checkbox" aria-label="Select all transfers"></th>
+          <th>Status</th>
+          <th>Files</th>
+          <th>Link</th>
+          <th>Size</th>
+          <th>Expires</th>
+          <th>Downloads</th>
+          <th>Protected</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for transfer in transfers %}
+          <tr>
+            <td>
+              {% if transfer.status != "deleted" %}
+                <input class="row-check transfer-select" type="checkbox" name="transfer_ids" value="{{ transfer.id }}" form="bulk-delete-form" aria-label="Select transfer {{ transfer.id }}">
+              {% endif %}
+            </td>
+            <td><span class="status {{ transfer.status }}">{{ transfer.status }}</span></td>
+            <td>
+              {% if transfer.files | length > 3 %}
+                <details class="transfer-file-list">
+                  <summary>
+                    <strong>{{ transfer.files | length }} files</strong>
+                    <span>{{ transfer.files[0].relative_path or transfer.files[0].safe_name }}</span>
+                  </summary>
+                  <div class="transfer-file-items">
+                    {% for file in transfer.files %}
+                      <div>{{ file.relative_path or file.safe_name }}</div>
+                    {% endfor %}
+                  </div>
+                </details>
+              {% else %}
+                <div class="transfer-file-items compact">
+                  {% for file in transfer.files %}
+                    <div>{{ file.relative_path or file.safe_name }}</div>
+                  {% endfor %}
+                </div>
+              {% endif %}
+            </td>
+            <td>
+              {% set link = admin_share_url(transfer) %}
+              {% if link %}
+                <input class="admin-link" readonly value="{{ link }}">
+              {% else %}
+                <div class="muted">...{{ transfer.share_token_suffix }}</div>
+                <small class="muted">Full link unavailable for older transfer</small>
+              {% endif %}
+            </td>
+            <td>{{ transfer.total_size | filesize }}</td>
+            <td>{{ transfer.expires_at }}</td>
+            <td>{{ transfer.download_count }}</td>
+            <td>{% if transfer.password_hash %}Yes{% else %}No{% endif %}</td>
+            <td>
+              {% if transfer.status != "deleted" %}
+                <form method="post" action="/admin/transfers/{{ transfer.id }}/delete">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="danger" type="submit">Delete</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="muted">No transfers yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Invites</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Label</th>
+          <th>Suffix</th>
+          <th>Uses</th>
+          <th>Expires</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for invite in invites %}
+          <tr>
+            <td>{{ invite.label or "Invite" }}</td>
+            <td>...{{ invite.token_suffix }}</td>
+            <td>{{ invite.use_count }}{% if invite.max_uses %}/{{ invite.max_uses }}{% endif %}</td>
+            <td>{{ invite.expires_at or "Never" }}</td>
+            <td>{% if invite.revoked_at %}Revoked{% else %}Active{% endif %}</td>
+            <td>
+              {% if not invite.revoked_at %}
+                <form method="post" action="/admin/invites/{{ invite.id }}/revoke">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button class="danger" type="submit">Revoke</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">No invites yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<script src="/static/admin.js?v=20260510-3"></script>
+{% endblock %}

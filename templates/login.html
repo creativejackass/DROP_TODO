@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Admin login{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Admin login</h1>
+  {% if not has_users %}
+    <p class="warning">No admin account exists. Run <code>python app.py create-admin admin</code>.</p>
+  {% endif %}
+  {% if error %}
+    <p class="error">{{ error }}</p>
+  {% endif %}
+  <form method="post" action="/login" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>
+      Username
+      <input name="username" autocomplete="username" required>
+    </label>
+    <label>
+      Password
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button type="submit">Login</button>
+  </form>
+</section>
+{% endblock %}

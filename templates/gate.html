@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Upload access{% endblock %}
+{% block content %}
+<section class="panel narrow">
+  <h1>Upload access required</h1>
+  {% if home_notice %}
+    <p class="notice">{{ home_notice }}</p>
+  {% endif %}
+  {% if invalid_invite %}
+    <p class="error">Invite link expired, revoked, or invalid.</p>
+  {% endif %}
+  <p>Use an admin account, an invite link from admin panel, or ask admin to enable public upload mode.</p>
+  {% if has_users %}
+    <a class="button" href="/login">Admin login</a>
+  {% else %}
+    <p class="muted">No admin exists yet. Create one with:</p>
+    <pre>python app.py create-admin admin</pre>
+  {% endif %}
+</section>
+{% endblock %}

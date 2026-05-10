@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}TODO Media Drop{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css?v=20260510-3">
+</head>
+<body>
+  <div id="vanta-bg" aria-hidden="true"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="TODO Media Drop">
+      <img class="brand-wordmark" src="/static/brand/todo-media-wordmark.png" alt="TODO Media">
+      <img class="brand-mark" src="/static/brand/todo-media-mark.png" alt="">
+    </a>
+    <div class="topbar-title">Drop and share your files here, the TODO way.</div>
+    <nav>
+      {% if user %}
+        <a class="nav-button" href="/admin">Admin</a>
+        <form method="post" action="/logout" class="inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="link-button">Logout</button>
+        </form>
+      {% else %}
+        <a class="nav-button" href="/login">Admin Login</a>
+      {% endif %}
+    </nav>
+  </header>
+  <main class="shell">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <p id="footer-quote" class="footer-quote">Fast files. Clear links. Less waiting.</p>
+    <p class="copyright">Copyright 2026. Developed by TODO Media Network Corp. - Jedrick Solinap.</p>
+  </footer>
+  <script src="/static/vendor/three.r134.min.js?v=20260510-3"></script>
+  <script src="/static/vendor/vanta.clouds.min.js?v=20260510-3"></script>
+  <script src="/static/vanta-bg.js?v=20260510-3"></script>
+  <script src="/static/footer.js?v=20260510-3"></script>
+</body>
+</html>
